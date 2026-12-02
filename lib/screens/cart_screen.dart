@@ -1,331 +1,230 @@
-import 'dart:async';
 import 'package:electronics_e_commerce_app/constant/common_button.dart';
 import 'package:electronics_e_commerce_app/constant/constant.dart';
 import 'package:electronics_e_commerce_app/constant/text_widget.dart';
+import 'package:electronics_e_commerce_app/model/gadget_model.dart';
+import 'package:electronics_e_commerce_app/model/store.dart';
 import 'package:electronics_e_commerce_app/screens/order_detail_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
-class CartScreen extends StatefulWidget {
-  const CartScreen({Key? key}) : super(key: key);
-
-  @override
-  State<CartScreen> createState() => _CartScreenState();
-}
-
-class _CartScreenState extends State<CartScreen> with SingleTickerProviderStateMixin {
-  double opacity = 0.0;
-
-  bool animate = false;
-  double cartTotalHeight = 0.0;
-  double buttonHeight = 0.0;
-  double padding = 0.0;
-  Color color = Colors.transparent;
-  int counter = 1;
-
-  @override
-  void initState() {
-    startAnimation();
-    super.initState();
-  }
-
-  Future startAnimation() async {
-    await Future.delayed(const Duration(milliseconds: 1800));
-    setState(() {
-      padding = 120.h;
-      color = kDarkYellow;
-    });
-    await Future.delayed(const Duration(milliseconds: 700));
-    setState(() {
-      animate = true;
-    });
-  }
-
-  animationOpacity() async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    setState(() {
-      opacity = 1;
-    });
-  }
+class CartScreen extends StatelessWidget {
+  const CartScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final store = Store.instance;
     return Scaffold(
       backgroundColor: kLightYellow,
       appBar: AppBar(
         backgroundColor: kLightYellow,
         elevation: 0,
         leading: CommonButton(
-            onTap: () {
-              Navigator.pop(context);
-            },
+            onTap: () => Navigator.pop(context),
             child: Icon(Icons.arrow_back_ios, color: kTextColor, size: 12.sp)),
         centerTitle: true,
         title: CustomText('Cart', fontSize: 18.sp, fontWeight: FontWeight.w700),
       ),
-      body: Stack(
-        children: [
-          Padding(
-            padding: EdgeInsets.only(top: padding),
-            child: AnimationLimiter(
-              child: ListView.builder(
-                itemCount: 2,
-                itemBuilder: (BuildContext context, int index) {
-                  return AnimationConfiguration.staggeredList(
-                    position: index,
-                    duration: const Duration(seconds: 1),
-                    child: SlideAnimation(
-                      verticalOffset: 50.0,
-                      child: FadeInAnimation(
-                        child: Container(
-                          height: 100.h,
-                          color: Colors.transparent,
-                          margin: EdgeInsets.only(left: 20.h, right: 20.h, top: 15.h),
-                          // padding: EdgeInsets.only(top: 490.h, bottom: 15.h, left: 20.h, right: 20.h),
+      body: ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          final saved = store.savedForLater
+              .map(gadgetByName)
+              .whereType<GadgetDetail>()
+              .toList();
+          return Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.only(top: 5.h),
+                  children: [
+                    if (store.lines.isEmpty)
+                      Padding(
+                        padding: EdgeInsets.symmetric(vertical: 40.h),
+                        child: Center(
+                            child: CustomText('Your cart is empty',
+                                fontSize: 16.sp)),
+                      ),
+                    for (final l in store.lines) _CartRow(line: l),
+                    if (saved.isNotEmpty) ...[
+                      Padding(
+                        padding:
+                            EdgeInsets.only(left: 20.w, top: 15.h, bottom: 8.h),
+                        child: CustomText('Saved for later',
+                            fontWeight: FontWeight.w600, fontSize: 15.sp),
+                      ),
+                      for (final g in saved)
+                        Container(
+                          margin: EdgeInsets.only(
+                              left: 20.w, right: 20.w, bottom: 10.h),
+                          padding: EdgeInsets.all(8.r),
+                          decoration: BoxDecoration(
+                              color: kYellow,
+                              borderRadius: BorderRadius.circular(18.r)),
                           child: Row(
                             children: [
-                              Hero(
-                                tag: cartList[index + 1].image!,
-                                child: Container(
-                                  height: 100.h,
-                                  width: 100.h,
-                                  padding: EdgeInsets.all(10.r),
-                                  decoration: BoxDecoration(color: cartList[index + 1].color, borderRadius: BorderRadius.circular(20.h)),
-                                  child: Image.asset(cartList[index + 1].image!),
-                                ),
-                              ),
-                              SizedBox(width: 15.w),
-                              Column(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  RichText(
-                                    text: TextSpan(
-                                      text: '\$${cartList[index + 1].price}',
-                                      style: TextStyle(fontWeight: FontWeight.w700, color: kTextColor, fontSize: 18.sp),
-                                      children: [
-                                        TextSpan(
-                                          text: ' \$120.00',
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.w500,
-                                              decoration: TextDecoration.lineThrough,
-                                              fontSize: 12.sp,
-                                              color: kDarkYellow),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  CustomText(cartList[index + 1].name!, fontSize: 13.sp, fontWeight: FontWeight.w300),
-                                  Row(
-                                    children: [
-                                      GestureDetector(
-                                        onTap: () {
-                                          if (counter > 0) {
-                                            setState(() {
-                                              counter--;
-                                            });
-                                          }
-
-                                          print("counter-- :: ${counter}");
-                                        },
-                                        child: CircleAvatar(
-                                          radius: 16.r,
-                                          backgroundColor: kYellow,
-                                          child: Icon(Icons.delete_outline, size: 18.sp, color: kTextColor),
-                                        ),
-                                      ),
-                                      Container(
-                                        width: 35.w,
-                                        alignment: Alignment.center,
-                                        child: CustomText(
-                                          counter.toString(),
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 16.sp,
-                                        ),
-                                      ),
-                                      GestureDetector(
-                                        onTap: () {
-                                          setState(() {
-                                            counter++;
-                                          });
-                                          print("counter :: ${counter}");
-                                        },
-                                        child: CircleAvatar(
-                                          radius: 16.r,
-                                          backgroundColor: kYellow,
-                                          child: Icon(Icons.add, size: 18.sp, color: kTextColor),
-                                        ),
-                                      ),
-                                      SizedBox(width: 10.w),
-                                      CustomText(
-                                        'Save for later',
-                                        fontSize: 11.sp,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ],
-                                  )
-                                ],
-                              ),
+                              Image.asset(g.imagePath,
+                                  width: 45.h, height: 45.h),
+                              SizedBox(width: 10.w),
+                              Expanded(
+                                  child: CustomText(
+                                      '${g.name} ${money(g.priceCents)}',
+                                      fontSize: 13.sp)),
+                              TextButton(
+                                  key: Key('move_${g.name}'),
+                                  onPressed: () => store.add(g),
+                                  child: const Text('Move to cart')),
                             ],
                           ),
                         ),
-                      ),
-                    ),
-                  );
-                },
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ),
-          padding != 0.0
-              ? Container(
-                  height: 120.h,
-                  color: color,
-                )
-              : const SizedBox(),
-          padding != 0.0
-              ? AnimatedPositioned(
-                  right: animate ? 0 : -360.w,
-                  duration: const Duration(milliseconds: 800),
-                  onEnd: () {
-                    setState(() {
-                      color = Colors.transparent;
-                    });
-                  },
-                  child: SizedBox(
-                    width: 360.w,
-                    child: Container(
-                      height: 100.h,
-                      margin: EdgeInsets.only(left: 20.h, right: 20.h, top: 10.h, bottom: 10.h),
-                      child: Row(
+              Padding(
+                padding: EdgeInsets.only(
+                    left: 20.w, right: 20.w, bottom: 15.h, top: 5.h),
+                child: Column(
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: kYellow,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(18.r),
+                          topRight: Radius.circular(18.r),
+                          bottomRight: Radius.circular(18.r),
+                        ),
+                      ),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 25.h, vertical: 14.h),
+                      child: Column(
                         children: [
-                          Hero(
-                            tag: cartList[0].image!,
-                            child: Container(
-                              height: 100.h,
-                              width: 100.h,
-                              decoration: BoxDecoration(color: cartList[0].color!, borderRadius: BorderRadius.circular(20.h)),
-                              child: Image.asset(cartList[0].image!),
-                            ),
-                          ),
-                          SizedBox(width: 15.w),
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              RichText(
-                                text: TextSpan(
-                                  text: '\$${cartList[0].price!}',
-                                  style: TextStyle(fontWeight: FontWeight.w700, color: kTextColor, fontSize: 18.sp),
-                                  children: [
-                                    TextSpan(
-                                      text: ' \$120.00',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w500, decoration: TextDecoration.lineThrough, fontSize: 12.sp, color: kDarkYellow),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              CustomText(cartList[0].name!, fontSize: 13.sp, fontWeight: FontWeight.w300),
-                              Row(children: [
-                                CircleAvatar(
-                                  radius: 16.r,
-                                  backgroundColor: kYellow,
-                                  child: Icon(Icons.delete_outline, size: 18.sp, color: kTextColor),
-                                ),
-                                Container(
-                                  width: 34.w,
-                                  alignment: Alignment.center,
-                                  child: CustomText(
-                                    '1',
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 16.sp,
-                                  ),
-                                ),
-                                CircleAvatar(
-                                  radius: 16.r,
-                                  backgroundColor: kYellow,
-                                  child: Icon(Icons.add, size: 18.sp, color: kTextColor),
-                                ),
-                                SizedBox(width: 10.w),
-                                CustomText(
-                                  'Save for later',
-                                  fontSize: 11.sp,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ])
-                            ],
-                          ),
+                          _line('Sub-total', money(store.subtotalCents)),
+                          SizedBox(height: 6.h),
+                          _line(
+                              'Delivery',
+                              store.deliveryCents == 0
+                                  ? 'Free'
+                                  : money(store.deliveryCents)),
+                          SizedBox(height: 6.h),
+                          _line('Total to pay', money(store.totalCents),
+                              bold: true, key: const Key('cart_total')),
                         ],
                       ),
                     ),
-                  ),
-                )
-              : const SizedBox(),
-          Padding(
-            padding: EdgeInsets.only(top: 490.h, bottom: 15.h, left: 20.h, right: 20.h),
-            child: AnimationLimiter(
-              child: ListView.builder(
-                itemCount: 1,
-                itemBuilder: (BuildContext context, int index) {
-                  return AnimationConfiguration.staggeredList(
-                    position: index,
-                    duration: const Duration(seconds: 1),
-                    child: SlideAnimation(
-                      verticalOffset: 50.0,
-                      child: FadeInAnimation(
-                        child: Column(
-                          children: [
-                            Container(
-                              height: 75.h,
-                              // duration: const Duration(seconds: 1),
-                              decoration: BoxDecoration(
-                                color: kYellow,
-                                borderRadius: BorderRadius.only(
-                                  topLeft: Radius.circular(18.r),
-                                  topRight: Radius.circular(18.r),
-                                  bottomRight: Radius.circular(18.r),
-                                ),
-                              ),
-                              padding: EdgeInsets.symmetric(horizontal: 25.h),
-                              // margin: EdgeInsets.only(left: 20.h, right: 20.h, bottom: 15.w),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  CustomText('Total to pay', fontSize: 14.sp, fontWeight: FontWeight.w500),
-                                  CustomText('\$400', fontSize: 14.sp, fontWeight: FontWeight.w700),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: 10.h),
-                            GestureDetector(
-                              onTap: () {
-                                print("On Tap order");
-                                Navigator.push(
-                                    context,
-                                    PageRouteBuilder(
-                                        transitionDuration: Duration(milliseconds: 1200), pageBuilder: (_, __, ___) => OrderDetailScreen()));
-                              },
-                              child: Container(
-                                height: 50.h,
-                                decoration: BoxDecoration(
-                                  color: kDarkYellow,
-                                  borderRadius: BorderRadius.circular(30.r),
-                                ),
-                                padding: EdgeInsets.symmetric(horizontal: 25.h),
-                                // margin: EdgeInsets.symmetric(horizontal: 20.h),
-                                child: Center(
-                                  child: CustomText('Place order', fontWeight: FontWeight.w600),
-                                ),
-                              ),
-                            ),
-                          ],
+                    SizedBox(height: 10.h),
+                    GestureDetector(
+                      key: const Key('place_order_cart'),
+                      onTap: store.lines.isEmpty
+                          ? null
+                          : () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const OrderDetailScreen())),
+                      child: Container(
+                        height: 50.h,
+                        decoration: BoxDecoration(
+                          color: store.lines.isEmpty ? kYellow : kDarkYellow,
+                          borderRadius: BorderRadius.circular(30.r),
                         ),
+                        child: Center(
+                            child: CustomText('Place order',
+                                fontWeight: FontWeight.w600)),
                       ),
                     ),
-                  );
-                },
+                  ],
+                ),
               ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _line(String a, String b, {bool bold = false, Key? key}) => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          CustomText(a, fontSize: 14.sp, fontWeight: FontWeight.w500),
+          CustomText(b,
+              key: key,
+              fontSize: 14.sp,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
+        ],
+      );
+}
+
+class _CartRow extends StatelessWidget {
+  const _CartRow({required this.line});
+  final CartLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = Store.instance;
+    final g = line.item;
+    return Container(
+      height: 100.h,
+      margin: EdgeInsets.only(left: 20.h, right: 20.h, top: 15.h),
+      child: Row(
+        children: [
+          Container(
+            height: 100.h,
+            width: 100.h,
+            padding: EdgeInsets.all(10.r),
+            decoration: BoxDecoration(
+                color: g.color, borderRadius: BorderRadius.circular(20.h)),
+            child: Image.asset(g.imagePath),
+          ),
+          SizedBox(width: 15.w),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CustomText(money(line.totalCents),
+                    fontWeight: FontWeight.w700, fontSize: 18.sp),
+                CustomText('${g.name} (${money(g.priceCents)} each)',
+                    fontSize: 13.sp, fontWeight: FontWeight.w300),
+                Row(
+                  children: [
+                    GestureDetector(
+                      key: Key('dec_${g.name}'),
+                      onTap: () => store.decrement(g),
+                      child: CircleAvatar(
+                        radius: 16.r,
+                        backgroundColor: kYellow,
+                        child: Icon(
+                            line.qty == 1 ? Icons.delete_outline : Icons.remove,
+                            size: 18.sp,
+                            color: kTextColor),
+                      ),
+                    ),
+                    Container(
+                      width: 35.w,
+                      alignment: Alignment.center,
+                      child: CustomText('${line.qty}',
+                          key: Key('qty_${g.name}'),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16.sp),
+                    ),
+                    GestureDetector(
+                      key: Key('inc_${g.name}'),
+                      onTap: () => store.add(g),
+                      child: CircleAvatar(
+                          radius: 16.r,
+                          backgroundColor: kYellow,
+                          child:
+                              Icon(Icons.add, size: 18.sp, color: kTextColor)),
+                    ),
+                    SizedBox(width: 8.w),
+                    GestureDetector(
+                      key: Key('later_${g.name}'),
+                      onTap: () => store.saveForLater(g),
+                      child: CustomText('Save for later',
+                          fontSize: 11.sp, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
