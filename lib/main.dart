@@ -1,8 +1,11 @@
 import 'package:electronics_e_commerce_app/screens/bottom_navigationbar.dart';
-import 'package:flutter/material.dart';
+import 'package:electronics_e_commerce_app/model/store.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Store.instance.load();
   runApp(const MyApp());
 }
 

@@ -1,393 +1,254 @@
 import 'package:electronics_e_commerce_app/constant/common_button.dart';
 import 'package:electronics_e_commerce_app/constant/constant.dart';
 import 'package:electronics_e_commerce_app/constant/text_widget.dart';
+import 'package:electronics_e_commerce_app/model/store.dart';
 import 'package:electronics_e_commerce_app/screens/bottom_navigationbar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
+/// Review screen before placing an order. Payment is simulated: no real payment is taken.
 class OrderDetailScreen extends StatefulWidget {
-  const OrderDetailScreen({Key? key}) : super(key: key);
+  const OrderDetailScreen({super.key});
 
   @override
   State<OrderDetailScreen> createState() => _OrderDetailScreenState();
 }
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
+  int card = 0;
+
+  Future<void> _editAddress() async {
+    final controller = TextEditingController(text: Store.instance.address);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delivery address'),
+        content: TextField(
+            key: const Key('address_field'),
+            controller: controller,
+            maxLines: 3),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              key: const Key('address_save'),
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: const Text('Save')),
+        ],
+      ),
+    );
+    if (result != null) Store.instance.setAddress(result);
+  }
+
+  void _place() {
+    final order = Store.instance.placeOrder();
+    if (order == null) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+          builder: (_) => BottomNavigationTab(
+              initialIndex: 4, message: 'Order #${order.id} placed')),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final store = Store.instance;
     return Scaffold(
       backgroundColor: kLightYellow,
       appBar: AppBar(
         backgroundColor: kLightYellow,
         elevation: 0,
         leading: CommonButton(
-            onTap: () {
-              Navigator.pop(context);
-            },
+            onTap: () => Navigator.pop(context),
             child: Icon(Icons.arrow_back_ios, color: kTextColor, size: 12.sp)),
         centerTitle: true,
-        title: CustomText('Order Details', fontSize: 18.sp, fontWeight: FontWeight.w700),
+        title: CustomText('Order Details',
+            fontSize: 18.sp, fontWeight: FontWeight.w700),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(height: 20.h),
-          SizedBox(
-            height: 85.h,
-            child: ListView.builder(
-              itemCount: cartList.length + 1,
-              scrollDirection: Axis.horizontal,
-              itemBuilder: (context, index) {
-                if (index == cartList.length) {
-                  return Container(
-                    height: 75.h,
-                    width: 75.h,
-                    padding: EdgeInsets.all(7.r),
-                    margin: EdgeInsets.only(left: index == 0 ? 15.w : 0, right: 10.w),
-                    decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20.h)),
-                    child: Center(child: CustomText('See all', fontSize: 12.sp)),
-                  );
-                } else {
-                  return Hero(
-                    tag: cartList[index].image!,
-                    flightShuttleBuilder: (
-                      BuildContext flightContext,
-                      Animation<double> animation,
-                      HeroFlightDirection flightDirection,
-                      BuildContext fromHeroContext,
-                      BuildContext toHeroContext,
-                    ) {
-                      return TweenAnimationBuilder(
-                        duration: const Duration(milliseconds: 1500),
-                        tween: Tween<double>(begin: 0.0, end: 1.0),
-                        builder: (BuildContext context, double value, Widget? child) {
-                          return Opacity(
-                            opacity: value,
-                            child: child,
-                          );
-                        },
-                        child: toHeroContext.widget,
-                      );
-                    },
-                    child: Container(
-                      height: 85.h,
-                      width: 85.h,
-                      padding: EdgeInsets.all(7.r),
-                      margin: EdgeInsets.only(left: index == 0 ? 20.w : 0, right: 10.w),
-                      decoration: BoxDecoration(
-                        color: cartList[index].color!,
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(index % 2 == 0 ? 0.r : 20.r),
-                          topRight: Radius.circular(20.r),
-                          bottomLeft: Radius.circular(20.r),
-                          bottomRight: Radius.circular(index % 2 != 0 ? 0.r : 20.r),
+      body: ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          return ListView(
+            children: [
+              SizedBox(height: 15.h),
+              SizedBox(
+                height: 85.h,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.only(left: 15.w),
+                  children: [
+                    for (final l in store.lines)
+                      Container(
+                        height: 85.h,
+                        width: 85.h,
+                        padding: EdgeInsets.all(7.r),
+                        margin: EdgeInsets.only(right: 10.w),
+                        decoration: BoxDecoration(
+                            color: l.item.color,
+                            borderRadius: BorderRadius.circular(20.h)),
+                        child: Stack(
+                          children: [
+                            Center(child: Image.asset(l.item.imagePath)),
+                            Positioned(
+                                right: 0,
+                                top: 0,
+                                child: CustomText('x${l.qty}',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.sp)),
+                          ],
                         ),
                       ),
-                      child: Image.asset(cartList[index].image!),
-                    ),
-                  );
-                }
-              },
-            ),
-          ),
-          SizedBox(
-            height: 535.h,
-            child: AnimationLimiter(
-              child: ListView.builder(
-                itemCount: 1,
-                physics: const NeverScrollableScrollPhysics(),
-                itemBuilder: (BuildContext context, int index) {
-                  return AnimationConfiguration.staggeredList(
-                    position: index,
-                    duration: const Duration(seconds: 2),
-                    child: SlideAnimation(
-                      verticalOffset: 50.0,
-                      child: FadeInAnimation(
-                        child: SizedBox(
-                          height: 535.h,
+                  ],
+                ),
+              ),
+              _title('Delivery address'),
+              InkWell(
+                key: const Key('change_address'),
+                onTap: _editAddress,
+                child: Container(
+                  margin: EdgeInsets.symmetric(horizontal: 15.w),
+                  padding: EdgeInsets.all(15.r),
+                  decoration: BoxDecoration(
+                      color: kLightOrange,
+                      borderRadius: BorderRadius.circular(20.h)),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 50.w,
+                        height: 50.h,
+                        decoration: BoxDecoration(
+                            color: kWhiteColor,
+                            borderRadius: BorderRadius.circular(15.h)),
+                        child: Icon(Icons.location_on_outlined,
+                            size: 20.sp, color: kTextColor),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CustomText(store.address, fontSize: 13.sp),
+                            CustomText('Change',
+                                fontSize: 12.sp, fontWeight: FontWeight.w600),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              _title('Pay with (simulated, no real payment)'),
+              SizedBox(
+                height: 110.h,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.only(left: 15.w),
+                  children: [
+                    for (int i = 0; i < 2; i++)
+                      GestureDetector(
+                        key: Key('card_$i'),
+                        onTap: () => setState(() => card = i),
+                        child: Container(
+                          height: 110.h,
+                          width: 190.h,
+                          padding: EdgeInsets.all(14.r),
+                          margin: EdgeInsets.only(right: 10.w),
+                          decoration: BoxDecoration(
+                            color: i == 0 ? kOrange : kLightGreen,
+                            borderRadius: BorderRadius.circular(20.h),
+                            border: Border.all(
+                                color:
+                                    card == i ? kTextColor : Colors.transparent,
+                                width: 2),
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Padding(
-                                padding: EdgeInsets.only(left: 15.w, right: 15.w, top: 20.h, bottom: 12.h),
-                                child: CustomText(
-                                  'Delivery address',
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Container(
-                                height: 80.h,
-                                margin: EdgeInsets.symmetric(horizontal: 15.w),
-                                padding: EdgeInsets.all(15.r),
-                                decoration: BoxDecoration(color: kLightOrange, borderRadius: BorderRadius.circular(20.h)),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 50.w,
-                                      height: 50.h,
-                                      decoration: BoxDecoration(color: kWhiteColor, borderRadius: BorderRadius.circular(15.h)),
-                                      child: Icon(
-                                        Icons.location_on_outlined,
-                                        size: 20.sp,
-                                        color: kTextColor,
-                                      ),
-                                    ),
-                                    SizedBox(width: 10.w),
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        CustomText(
-                                          '8 Terrell Ave,Staten Island, \nNY 10312,United States...',
-                                          fontSize: 13.sp,
-                                        ),
-                                        CustomText(
-                                          'Change',
-                                          fontSize: 12.sp,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ],
-                                    ),
-                                    Spacer(),
-                                    Container(
-                                      width: 36.w,
-                                      height: 36.w,
-                                      decoration: BoxDecoration(color: kWhiteColor, borderRadius: BorderRadius.circular(10.h)),
-                                      child: Icon(
-                                        Icons.arrow_forward_ios,
-                                        size: 10.sp,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Padding(
-                                padding: EdgeInsets.only(left: 15.w, right: 15.w, top: 20.h, bottom: 12.h),
-                                child: CustomText(
-                                  'Shipping to',
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(
-                                height: 110.h,
-                                child: ListView.builder(
-                                  itemCount: cartList.length + 1,
-                                  scrollDirection: Axis.horizontal,
-                                  itemBuilder: (context, index) {
-                                    if (index == 0) {
-                                      return Container(
-                                        width: 50.h,
-                                        padding: EdgeInsets.all(7.r),
-                                        margin: EdgeInsets.only(left: index == 0 ? 15.w : 0, right: 10.w),
-                                        decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(15.h)),
-                                        child: Column(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            Container(
-                                              width: 27.w,
-                                              height: 27.w,
-                                              decoration: BoxDecoration(color: kWhiteColor, borderRadius: BorderRadius.circular(10.h)),
-                                              child: Icon(Icons.add, size: 12.sp),
-                                            ),
-                                            SizedBox(height: 7.h),
-                                            CustomText(
-                                              'Add',
-                                              fontSize: 12.sp,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                    } else {
-                                      return Stack(
-                                        children: [
-                                          Container(
-                                            height: 110.h,
-                                            width: 200.h,
-                                            padding: EdgeInsets.all(15.r),
-                                            margin: EdgeInsets.only(left: index == 0 ? 20.w : 0, right: 10.w),
-                                            decoration: BoxDecoration(color: cartList[index - 1].color!, borderRadius: BorderRadius.circular(20.h)),
-                                            child: Align(
-                                              alignment: Alignment.bottomRight,
-                                              child: CustomText(
-                                                '02/25',
-                                                fontSize: 12.sp,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: EdgeInsets.only(left: index == 0 ? 20.w : 0, right: 10.w),
-                                            child: ClipPath(
-                                              clipper: ClipPathClass(),
-                                              child: Container(
-                                                height: 110.h,
-                                                width: 130.h,
-                                                padding: EdgeInsets.all(12.r),
-                                                decoration: BoxDecoration(color: kOrange, borderRadius: BorderRadius.circular(20.h)),
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    CustomText(
-                                                      'VISA',
-                                                      fontSize: 12.sp,
-                                                      fontWeight: FontWeight.w700,
-                                                    ),
-                                                    SizedBox(height: 5.w),
-                                                    CustomText(
-                                                      '246.99',
-                                                      fontSize: 24.sp,
-                                                      fontWeight: FontWeight.w700,
-                                                    ),
-                                                    const Spacer(),
-                                                    CustomText(
-                                                      '**** 0032',
-                                                      fontSize: 12.sp,
-                                                      fontWeight: FontWeight.w700,
-                                                    ),
-                                                  ],
-                                                ),
-                                                // child: Image.asset(
-                                                //   _imageUrl,
-                                                //   fit: BoxFit.cover,
-                                                // ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      );
-                                    }
-                                  },
-                                ),
-                              ),
-                              Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.only(left: 15.w, right: 15.w, top: 30.h, bottom: 20.h),
-                                  child: AnimationLimiter(
-                                    child: ListView.builder(
-                                      itemCount: 1,
-                                      physics: const NeverScrollableScrollPhysics(),
-                                      itemBuilder: (BuildContext context, int index) {
-                                        return AnimationConfiguration.staggeredList(
-                                          position: index,
-                                          duration: const Duration(seconds: 1),
-                                          child: SlideAnimation(
-                                            verticalOffset: 50.0,
-                                            child: FadeInAnimation(
-                                              child: Column(
-                                                children: [
-                                                  Container(
-                                                    height: 130.h,
-                                                    // duration: const Duration(seconds: 1),
-                                                    decoration: BoxDecoration(
-                                                      color: kYellow,
-                                                      borderRadius: BorderRadius.only(
-                                                        topLeft: Radius.circular(18.r),
-                                                        topRight: Radius.circular(18.r),
-                                                        bottomRight: Radius.circular(18.r),
-                                                      ),
-                                                    ),
-                                                    padding: EdgeInsets.symmetric(horizontal: 25.h),
-                                                    // margin: EdgeInsets.only(left: 20.h, right: 20.h, bottom: 15.w),
-                                                    child: Column(
-                                                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                                      children: [
-                                                        Row(
-                                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                          children: [
-                                                            CustomText('Sub-total', fontSize: 14.sp, fontWeight: FontWeight.w500),
-                                                            CustomText('\$400', fontSize: 14.sp, fontWeight: FontWeight.w700),
-                                                          ],
-                                                        ),
-                                                        Row(
-                                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                          children: [
-                                                            CustomText('Delivery', fontSize: 14.sp, fontWeight: FontWeight.w500),
-                                                            CustomText('\$400', fontSize: 14.sp, fontWeight: FontWeight.w700),
-                                                          ],
-                                                        ),
-                                                        Row(
-                                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                          children: [
-                                                            CustomText('Total to pay', fontSize: 14.sp, fontWeight: FontWeight.w500),
-                                                            CustomText('\$400', fontSize: 14.sp, fontWeight: FontWeight.w700),
-                                                          ],
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  SizedBox(height: 10.h),
-                                                  GestureDetector(
-                                                    onTap: () {
-                                                      Navigator.push(
-                                                        context,
-                                                        MaterialPageRoute(builder: (context) => const BottomNavigationTab()),
-                                                      );
-                                                    },
-                                                    child: Container(
-                                                      height: 50.h,
-                                                      decoration: BoxDecoration(
-                                                        color: kDarkYellow,
-                                                        borderRadius: BorderRadius.circular(30.r),
-                                                      ),
-                                                      padding: EdgeInsets.symmetric(horizontal: 25.h),
-                                                      // margin: EdgeInsets.symmetric(horizontal: 20.h),
-                                                      child: Center(
-                                                        child: CustomText('Place order', fontWeight: FontWeight.w600),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ),
-                              ),
+                              CustomText(i == 0 ? 'VISA' : 'MASTERCARD',
+                                  fontSize: 12.sp, fontWeight: FontWeight.w700),
+                              SizedBox(height: 5.w),
+                              CustomText(money(store.totalCents),
+                                  fontSize: 22.sp, fontWeight: FontWeight.w700),
+                              const Spacer(),
+                              CustomText(i == 0 ? '**** 0032' : '**** 4417',
+                                  fontSize: 12.sp, fontWeight: FontWeight.w700),
                             ],
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                  ],
+                ),
               ),
-            ),
-          ),
-
-          // SizedBox(height: 30.h),
-        ],
+              Padding(
+                padding: EdgeInsets.only(
+                    left: 15.w, right: 15.w, top: 25.h, bottom: 20.h),
+                child: Column(
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: kYellow,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(18.r),
+                          topRight: Radius.circular(18.r),
+                          bottomRight: Radius.circular(18.r),
+                        ),
+                      ),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 25.h, vertical: 16.h),
+                      child: Column(
+                        children: [
+                          _row('Sub-total', money(store.subtotalCents)),
+                          SizedBox(height: 8.h),
+                          _row(
+                              'Delivery',
+                              store.deliveryCents == 0
+                                  ? 'Free'
+                                  : money(store.deliveryCents)),
+                          SizedBox(height: 8.h),
+                          _row('Total to pay', money(store.totalCents),
+                              bold: true),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 10.h),
+                    GestureDetector(
+                      key: const Key('place_order_confirm'),
+                      onTap: _place,
+                      child: Container(
+                        height: 50.h,
+                        decoration: BoxDecoration(
+                            color: kDarkYellow,
+                            borderRadius: BorderRadius.circular(30.r)),
+                        child: Center(
+                            child: CustomText('Place order',
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
-}
 
-class ClipPathClass extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    var path = Path();
-    path.lineTo(size.width - 20, 00);
+  Widget _title(String t) => Padding(
+        padding:
+            EdgeInsets.only(left: 15.w, right: 15.w, top: 20.h, bottom: 12.h),
+        child: CustomText(t, fontSize: 16.sp, fontWeight: FontWeight.w600),
+      );
 
-    var firstControlPoint = Offset(size.width, size.height / 4);
-    var firstPoint = Offset(size.width, size.height / 2);
-    path.quadraticBezierTo(firstControlPoint.dx, firstControlPoint.dy, firstPoint.dx, firstPoint.dy);
-
-    var secondControlPoint = Offset(size.width, size.height - (size.height / 4));
-    var secondPoint = Offset(size.width - 20, size.height);
-    path.quadraticBezierTo(secondControlPoint.dx, secondControlPoint.dy, secondPoint.dx, secondPoint.dy);
-
-    path.lineTo(0.0, size.height);
-    path.close();
-
-    return path;
-  }
-
-  @override
-  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
+  Widget _row(String a, String b, {bool bold = false}) => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          CustomText(a, fontSize: 14.sp, fontWeight: FontWeight.w500),
+          CustomText(b,
+              fontSize: 14.sp,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
+        ],
+      );
 }

@@ -1,19 +1,43 @@
 import 'package:electronics_e_commerce_app/constant/common_button.dart';
 import 'package:electronics_e_commerce_app/constant/constant.dart';
-import 'package:electronics_e_commerce_app/screens/Home_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:electronics_e_commerce_app/screens/home_screen.dart';
+import 'package:electronics_e_commerce_app/screens/tabs.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class BottomNavigationTab extends StatefulWidget {
-  const BottomNavigationTab({Key? key}) : super(key: key);
+  const BottomNavigationTab({this.initialIndex = 0, this.message, super.key});
+
+  final int initialIndex;
+  final String? message;
 
   @override
   State<BottomNavigationTab> createState() => _BottomNavigationTabState();
 }
 
 class _BottomNavigationTabState extends State<BottomNavigationTab> {
-  int currentIndex = 0;
-  List screens = const [HomeScreen(), HomeScreen(), HomeScreen(), HomeScreen(), HomeScreen()];
+  late int currentIndex = widget.initialIndex;
+  final List<Widget> screens = const [
+    HomeScreen(),
+    CategoriesScreen(),
+    SearchScreen(),
+    FavoritesScreen(),
+    ProfileScreen()
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final message = widget.message;
+    if (message != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(message)));
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,21 +50,40 @@ class _BottomNavigationTabState extends State<BottomNavigationTab> {
         child: BottomNavigationBar(
           items: <BottomNavigationBarItem>[
             BottomNavigationBarItem(
-                icon: const Icon(Icons.home), label: '', activeIcon: CommonButton(height: 45.h, width: 55.w, child: const Icon(Icons.home_filled))),
+                icon: const Icon(Icons.home),
+                label: '',
+                activeIcon: CommonButton(
+                    height: 45.h,
+                    width: 55.w,
+                    child: const Icon(Icons.home_filled))),
             BottomNavigationBarItem(
                 icon: const Icon(Icons.grid_view),
                 label: '',
-                activeIcon: CommonButton(height: 45.h, width: 55.w, child: const Icon(Icons.grid_view_rounded))),
+                activeIcon: CommonButton(
+                    height: 45.h,
+                    width: 55.w,
+                    child: const Icon(Icons.grid_view_rounded))),
             BottomNavigationBarItem(
-                icon: const Icon(Icons.search), label: '', activeIcon: CommonButton(height: 45.h, width: 55.w, child: const Icon(Icons.search))),
+                icon: const Icon(Icons.search),
+                label: '',
+                activeIcon: CommonButton(
+                    height: 45.h,
+                    width: 55.w,
+                    child: const Icon(Icons.search))),
             BottomNavigationBarItem(
                 icon: const Icon(Icons.favorite_border_rounded),
                 label: '',
-                activeIcon: CommonButton(height: 45.h, width: 55.w, child: const Icon(Icons.favorite_rounded))),
+                activeIcon: CommonButton(
+                    height: 45.h,
+                    width: 55.w,
+                    child: const Icon(Icons.favorite_rounded))),
             BottomNavigationBarItem(
                 icon: const Icon(Icons.person_outline),
                 label: '',
-                activeIcon: CommonButton(height: 45.h, width: 55.w, child: const Icon(Icons.person))),
+                activeIcon: CommonButton(
+                    height: 45.h,
+                    width: 55.w,
+                    child: const Icon(Icons.person))),
           ],
           type: BottomNavigationBarType.fixed,
           currentIndex: currentIndex,
@@ -58,7 +101,7 @@ class _BottomNavigationTabState extends State<BottomNavigationTab> {
           elevation: 23,
         ),
       ),
-      body: screens.elementAt(currentIndex),
+      body: IndexedStack(index: currentIndex, children: screens),
     );
   }
 }
