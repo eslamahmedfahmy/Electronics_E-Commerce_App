@@ -20,7 +20,7 @@ class _BottomNavigationTabState extends State<BottomNavigationTab> {
     return Scaffold(
       bottomNavigationBar: Theme(
         data: ThemeData(
-          splashColor: Colors.transparent.withOpacity(0.0),
+          splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
         ),
         child: BottomNavigationBar(
