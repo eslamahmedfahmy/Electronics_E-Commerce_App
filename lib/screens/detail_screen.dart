@@ -24,6 +24,7 @@ class _DetailScreenState extends State<DetailScreen>
 
   Future<void> buttonOpacity() async {
     await Future.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
     setState(() {
       opacity = 1;
     });
