@@ -47,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future startAnimation() async {
     await Future.delayed(const Duration(milliseconds: 1000));
+    if (!mounted) return;
     setState(() {
       animate = true;
       opacity = 1;
@@ -59,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future doctorProfileAnimation() async {
     await Future.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
     setState(() {
       doctorName = true;
       doctorWidth = 70.h;
